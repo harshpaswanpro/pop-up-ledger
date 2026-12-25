@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Pop-Up Ledger</title>
+<meta name="description" content="A paper pop-up book built from 230,588 real purchase order items. Follow orders to payment and decide which vendors to chase.">
+<style>
+:root{--ink:#17212e;--soft:#4d5967;--paper:#fbfcfe;--rule:#c9d6e6;--margin:#e2584d;--blue:#1f5fbf;--orange:#e0701a;--felt:#1d4a3c;--head:Rockwell,"Rockwell Nova","Roboto Slab","Bookman Old Style",Georgia,serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--felt);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,Roboto,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#c:active{cursor:grabbing}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:3px solid #ffc53d;outline-offset:2px}
+.sheet{position:fixed;right:20px;top:20px;width:348px;max-height:calc(100% - 40px);overflow:auto;padding:20px 20px 16px 38px;background:linear-gradient(90deg,transparent 25px,var(--margin) 25px,var(--margin) 26px,transparent 26px),var(--paper);box-shadow:0 10px 30px #0006;border-radius:2px}
+h1{font:600 14px/1.3 var(--head);color:var(--soft);margin-bottom:8px}
+h2{font:700 25px/1.16 var(--head);margin-bottom:10px;text-wrap:balance}
+h3{font:700 15px/1.3 var(--head);margin:16px 0 4px}
+p{color:var(--soft);margin-bottom:10px}p b,li b{color:var(--ink)}
+a{color:var(--blue)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.btn{padding:8px 13px;border-radius:3px;font-weight:600;background:#e6edf6}
+.btn:hover{background:#d6e2f1}.btn[disabled]{opacity:.45;cursor:default}
+.btn.go,.btn[aria-pressed=true]{background:var(--ink);color:#fff}.btn.go:hover{background:#2b3b50}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;margin:4px 0 10px}
+th,td{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--soft)}td:last-child,th:last-child,.n{text-align:right;padding-right:0}td.m,th.m{text-align:right}
+input[type=range]{width:100%;accent-color:var(--blue);height:26px}
+ul{padding-left:17px;color:var(--soft)}li{margin-bottom:6px}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:6px 0 10px}.key span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:6px;background:var(--k);box-shadow:0 0 0 1px #0002}
+nav{position:fixed;left:0;top:50%;transform:translateY(-50%);display:grid;gap:6px}
+nav button{width:132px;text-align:left;padding:13px 12px 13px 18px;font:700 15px/1.15 var(--head);color:#fff;border-radius:0 5px 5px 0;box-shadow:0 3px 8px #0005;transform:translateX(-14px);transition:transform .2s}
+nav button:hover,nav button[aria-current=true]{transform:none}
+nav button:nth-child(1){background:#1f5fbf}nav button:nth-child(2){background:#b5371f}nav button:nth-child(3){background:#7a5300}nav button:nth-child(4){background:#3f3a78}
+nav button[aria-current=true]{box-shadow:inset 6px 0 0 #fff,0 3px 8px #0005}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:3px 8px;border-radius:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#fail{display:none;position:fixed;inset:0;place-items:center;text-align:center;padding:24px;background:var(--paper)}
+@media(max-width:820px){
+.sheet{left:8px;right:8px;top:auto;bottom:66px;width:auto;max-height:47%;padding:14px 14px 10px 32px;background:linear-gradient(90deg,transparent 19px,var(--margin) 19px,var(--margin) 20px,transparent 20px),var(--paper)}
+h1{display:none}h2{font-size:20px}
+nav{top:auto;bottom:8px;left:8px;right:8px;transform:none;grid-template-columns:repeat(4,1fr)}
+nav button,nav button:hover{width:auto;transform:none;text-align:center;padding:12px 2px;border-radius:4px;font-size:14px}
+nav button[aria-current=true]{box-shadow:inset 0 -5px 0 #fff}
+.tag{font-size:11.5px;padding:2px 6px}
+}
+@media(prefers-reduced-motion:reduce){nav button{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="A 3D pop-up book. Drag or use the arrow keys to look around, scroll to zoom. The buttons do everything the picture does."></canvas>
+<div id="tags" aria-hidden="true"></div>
+<main class="sheet" id="sheet"></main>
+<nav aria-label="Pages"><button>Street</button><button>Desk</button><button>City</button><button>Results</button></nav>
+<div class="sr" id="say" role="status"></div>
+<div id="fail"><div><h2>This book needs 3D graphics</h2><p>Your browser has WebGL 2 turned off. The full results are in the README.</p></div></div>
+<script>
+"use strict";
+const D=/*DATA*/null;
+const $=s=>document.querySelector(s),num=v=>Math.round(v).toLocaleString("en-GB"),pct=v=>Math.round(v*100)+"%",calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const R=D.result.main,small=()=>innerWidth<=820;
+const dayText=(s,y)=>new Date(s+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",...(y?{year:"numeric"}:{})});
+const HEAD='Rockwell,"Rockwell Nova","Roboto Slab","Bookman Old Style",Georgia,serif',BODY='"Segoe UI",system-ui,Roboto,sans-serif';
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const INK="#17212e",BLUE="#1f5fbf",ORANGE="#e0701a",RED="#c93f27",GOLD="#e8a820",GREEN="#2f8f63",VIOLET="#5a52a8",SKY="#a9cbee",WHITE="#f7f9fc";
+
+const cv=$("#c"),gl=cv.getContext("webgl2",{antialias:true,alpha:false});
+if(!gl){$("#fail").style.display="grid";throw Error("no webgl2")}
+
+/* ---------- printed paper: everything drawn on cards lives in one picture ---------- */
+const AT=document.createElement("canvas");AT.width=AT.height=2048;const ax=AT.getContext("2d");let sx=4,sy=4,rowH=0;
+function print(w,h,f){if(sx+w+4>2048){sx=4;sy+=rowH+6;rowH=0}const x=sx,y=sy;ax.save();ax.translate(x,y);ax.beginPath();ax.rect(0,0,w,h);ax.clip();f(ax,w,h);ax.restore();sx+=w+6;rowH=Math.max(rowH,h);return[(x+.5)/2048,(y+h-.5)/2048,(x+w-.5)/2048,(y+.5)/2048]}
+const fill=(c,k,x,y,w,h)=>{c.fillStyle=k;c.fillRect(x,y,w,h)},word=(c,t,x,y,s,k,al="center",f=HEAD,wt=700)=>{c.fillStyle=k;c.font=`${wt} ${s}px ${f}`;c.textAlign=al;c.textBaseline="middle";c.fillText(t,x,y)};
+function house(col,name,door){return print(300,240,(c,w,h)=>{fill(c,col,0,0,w,h);c.globalAlpha=.1;for(let y=0;y<h;y+=12)fill(c,"#000",0,y,w,1.5);c.globalAlpha=1;fill(c,WHITE,14,14,w-28,44);word(c,name,w/2,37,name.length>9?27:31,INK);door(c,w,h)})}
+const win=(c,x,y,w,h)=>{fill(c,WHITE,x-4,y-4,w+8,h+8);fill(c,"#25405f",x,y,w,h);c.globalAlpha=.35;c.fillStyle="#9cc4ea";c.beginPath();c.moveTo(x,y+h);c.lineTo(x+w,y);c.lineTo(x,y);c.fill();c.globalAlpha=1;fill(c,WHITE,x+w/2-1.5,y,3,h)};
+const P={
+ order:house(BLUE,"Orders",(c,w,h)=>{win(c,30,88,54,58);win(c,w-84,88,54,58);fill(c,WHITE,w/2-34,92,68,h);fill(c,INK,w/2-28,98,56,h);c.fillStyle=GOLD;c.beginPath();c.arc(w/2+18,170,5,0,7);c.fill()}),
+ goods:house(GOLD,"Goods in",(c,w,h)=>{for(const x of[28,162]){fill(c,WHITE,x-5,84,120,h);for(let y=90;y<h;y+=13)fill(c,y%26?"#6b7888":"#7c8999",x,y,110,11)}}),
+ bill:house(RED,"Invoices",(c,w,h)=>{for(const x of[34,117,200])win(c,x,84,62,46);fill(c,WHITE,60,156,180,h);fill(c,INK,68,164,164,h);fill(c,GOLD,68,196,164,8)}),
+ bank:house(GREEN,"Payments",(c,w,h)=>{for(let i=0;i<5;i++){const x=26+i*54;fill(c,WHITE,x,76,26,h);fill(c,"#dfe7ee",x+17,76,9,h);fill(c,WHITE,x-6,70,38,10)}}),
+ slip:print(96,64,(c,w,h)=>{fill(c,WHITE,0,0,w,h);fill(c,RED,14,0,2,h);for(let y=14;y<h;y+=12)fill(c,"#9db6d3",22,y,w-30,2)}),
+ cloud:print(260,130,(c,w)=>{c.fillStyle=WHITE;for(const[x,y,r]of[[60,84,40],[112,58,52],[176,72,46],[214,92,32]]){c.beginPath();c.arc(x,y,r,0,7);c.fill()}fill(c,WHITE,50,92,170,32)}),
+ tree:print(120,170,(c,w,h)=>{fill(c,"#6b4a2b",54,110,12,60);c.fillStyle=GREEN;for(const[x,y,r]of[[60,54,44],[36,84,32],[84,84,32]]){c.beginPath();c.arc(x,y,r,0,7);c.fill()}c.fillStyle="#4db184";c.beginPath();c.arc(48,46,18,0,7);c.fill()}),
+ box:print(200,150,(c,w,h)=>{fill(c,"#c99a5f",0,0,w,h);fill(c,"#e3c391",w/2-13,0,26,h);fill(c,"#a97a42",0,0,w,4);fill(c,WHITE,18,84,58,42);for(let y=94;y<120;y+=9)fill(c,"#93a4b6",25,y,40,2)}),
+ yes:print(250,120,(c,w,h)=>{fill(c,GREEN,0,0,w,h);word(c,"Invoice came",w/2,h/2,33,"#fff")}),
+ no:print(250,120,(c,w,h)=>{fill(c,ORANGE,0,0,w,h);word(c,"Still missing",w/2,h/2,33,"#fff")}),
+ windows:print(128,256,(c,w,h)=>{fill(c,WHITE,0,0,w,h);for(let y=10;y<h-8;y+=24)for(let x=10;x<w-10;x+=28)fill(c,"#8fa9c6",x,y,18,14)}),
+};
+/* one clock per delivery: blue is this vendor's usual wait, the hand is today */
+const clocks=D.desk.map((d,i)=>print(250,250,(c,w)=>{const m=w/2,a=v=>-Math.PI/2+Math.min(v,88)/90*Math.PI*2;c.fillStyle=INK;c.beginPath();c.arc(m,m,123,0,7);c.fill();c.fillStyle=WHITE;c.beginPath();c.arc(m,m,113,0,7);c.fill();
+ c.fillStyle="#8db7ea";c.beginPath();c.moveTo(m,m);c.arc(m,m,106,a(0),a(d.usual));c.fill();c.strokeStyle=INK;c.lineWidth=3;for(let k=0;k<9;k++){const t=a(k*10);c.beginPath();c.moveTo(m+Math.cos(t)*96,m+Math.sin(t)*96);c.lineTo(m+Math.cos(t)*108,m+Math.sin(t)*108);c.stroke()}
+ c.strokeStyle=RED;c.lineWidth=9;c.lineCap="round";c.beginPath();c.moveTo(m,m);c.lineTo(m+Math.cos(a(d.waited))*90,m+Math.sin(a(d.waited))*90);c.stroke();c.fillStyle=RED;c.beginPath();c.arc(m,m,11,0,7);c.fill();const low=d.waited>28&&d.waited<62;word(c,d.waited+" days",m,low?74:178,30,INK)}));
+
+/* the printed spreads */
+const PW=11,PD=7.6,SW=2048,SH=Math.round(2048*PD/PW);
+function spread(title,f){const e=document.createElement("canvas");e.width=SW;e.height=SH;const c=e.getContext("2d");fill(c,"#f6f9fd",0,0,SW,SH);for(let y=150;y<SH-40;y+=44)fill(c,"#cfdcec",0,y,SW,2);for(const x of[96,SW/2+96])fill(c,"#e79a92",x,0,3,SH);
+ const g=c.createLinearGradient(SW/2-170,0,SW/2+170,0);g.addColorStop(0,"#17305000");g.addColorStop(.5,"#17305055");g.addColorStop(1,"#17305000");word(c,title,130,SH*.935,58,INK,"left");f(c);c.fillStyle=g;c.fillRect(SW/2-170,0,340,SH);return e}
+const px=(x,z)=>[(x+PW)/(2*PW)*SW,(z+PD)/(2*PD)*SH];
+const PAGES=[
+ spread("From order to payment",c=>{const a=px(-9.8,.35),b=px(9.8,3.1);c.fillStyle="#b9c6d6";c.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);c.setLineDash([42,30]);c.strokeStyle="#fff";c.lineWidth=7;c.beginPath();const m=px(0,1.72)[1];c.moveTo(a[0],m);c.lineTo(b[0],m);c.stroke();c.setLineDash([]);
+  [["Ordered, no goods yet",-5.4],["Goods in, no invoice yet",0],["Invoiced, not paid yet",5.4]].forEach(([t,x])=>{const q=px(x,4.75);fill(c,"#f6f9fd",q[0]-232,q[1]-34,464,68);word(c,t,q[0],q[1],38,INK)})}),
+ spread("Who needs a reminder?",c=>{D.desk.forEach((d,i)=>{const q=px(SPOT(i)[0],SPOT(i)[1]+1.55);fill(c,"#f6f9fd",q[0]-190,q[1]-32,380,64);word(c,"Vendor "+d.vendor,q[0],q[1],42,INK)})}),
+ spread("Deliveries without an invoice",()=>{}),
+ spread("Needless reminders each week",c=>{R.by_week.forEach((w,i)=>{if(i%4)return;const q=px(WX(i),4.35);fill(c,"#f6f9fd",q[0]-90,q[1]-30,180,60);word(c,dayText(w.monday).replace(/ (\w{3})\w*/," $1"),q[0],q[1],38,INK)})})];
+function SPOT(i){return[-7.8+(i%4)*5.2,i<4?-2.6:3.4]}
+function WX(i){return -9.3+i*.81}
+const COVER=(()=>{const e=document.createElement("canvas");e.width=SW;e.height=SH;const c=e.getContext("2d");fill(c,"#1b3f7a",0,0,SW,SH);const m=SW*.75;c.strokeStyle="#f2c14e";c.lineWidth=8;c.strokeRect(SW/2+70,70,SW/2-140,SH-140);word(c,"The",m,SH*.3,90,"#f6f9fd");word(c,"Pop-Up",m,SH*.42,150,"#f6f9fd");word(c,"Ledger",m,SH*.54,150,"#f6f9fd");word(c,"Orders, goods, invoices",m,SH*.71,56,"#f2c14e");return e})();
+
+/* ---------- WebGL ---------- */
+const HEADV=`#version 300 es
+layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 o;layout(location=3)in vec3 X;layout(location=4)in vec3 Y;layout(location=5)in vec3 Z;layout(location=6)in vec4 r;layout(location=7)in vec4 c;uniform mat4 V;`;
+const VS=HEADV+`uniform mat4 S;out vec3 N,W;out vec2 T;out vec4 Q;flat out vec4 C;flat out float A;
+void main(){vec3 w=o+X*p.x+Y*p.y+Z*p.z;W=w;N=n.x*cross(Y,Z)+n.y*cross(Z,X)+n.z*cross(X,Y);if(dot(cross(X,Y),Z)<0.)N=-N;T=mix(r.xy,r.zw,vec2(p.x+.5,p.y));A=r.x<0.?0.:abs(n.z)>.5?(n.z>0.?1.:2.):3.;C=c;Q=S*vec4(w,1);gl_Position=V*vec4(w,1);}`;
+const FS=`#version 300 es
+precision highp float;precision highp sampler2DShadow;in vec3 N,W;in vec2 T;in vec4 Q;flat in vec4 C;flat in float A;uniform sampler2D tx;uniform sampler2DShadow sh;uniform vec3 eye;uniform float page;out vec4 o;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+void main(){vec3 k=C.rgb;bool cut=C.a<.5;
+if(cut){if(A>2.5)discard;vec4 t=texture(tx,T);if(t.a<.5)discard;k=A>1.5?vec3(.9,.92,.95):t.rgb;}
+else if(A>.5&&A<1.5||(page>.5&&A>.5&&A<2.5)){vec4 t=texture(tx,T);k=t.rgb;}
+else if(A>.5)k=C.rgb;
+vec3 n=normalize(N),l=normalize(vec3(-.45,.7,.62)),v=normalize(eye-W);if(!gl_FrontFacing&&cut)n=-n;
+float g=ns(W.xz*9.+W.y*7.)*.5+ns(W.xz*31.+W.y*23.)*.5;k*=.965+.07*g;
+if(page>1.5){k=vec3(.085,.24,.185)*(.8+.4*ns(W.xz*26.))*(.92+.16*ns(W.xz*2.));}
+vec3 q=Q.xyz/Q.w*.5+.5;float s=0.;for(int i=0;i<9;i++){vec2 d=vec2(float(i%3)-1.,float(i/3)-1.)*.0009;s+=texture(sh,vec3(q.xy+d,q.z-.0016));}s/=9.;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)s=1.;
+float d=max(dot(n,l),0.),bk=max(-dot(n,l),0.)*.18;float pool=page>1.5?mix(.42,1.,smoothstep(27.,5.,length(W.xz-vec2(-2.,0.)))):1.;
+vec3 L=vec3(1.05,1.,.9)*(d*s*.74+bk)+vec3(.45,.49,.56)*(.8+.2*n.y);o=vec4(pow(k*L*pool,vec3(.96)),1);}`;
+const VS2=HEADV+`out vec2 T;flat out float F;void main(){T=mix(r.xy,r.zw,vec2(p.x+.5,p.y));F=c.a<.5?(abs(n.z)>.5?1.:2.):0.;gl_Position=V*vec4(o+X*p.x+Y*p.y+Z*p.z,1);}`;
+const FS2=`#version 300 es
+precision mediump float;in vec2 T;flat in float F;uniform sampler2D tx;void main(){if(F>1.5||(F>.5&&texture(tx,T).a<.5))discard;}`;
+function prog(a,b){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return{p,u:n=>gl.getUniformLocation(p,n)}}
+const G1=prog(VS,FS),G2=prog(VS2,FS2),U={V:G1.u("V"),S:G1.u("S"),eye:G1.u("eye"),page:G1.u("page"),tx:G1.u("tx"),sh:G1.u("sh")},U2={V:G2.u("V"),tx:G2.u("tx")};
+function tex(src){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const e=gl.getExtension("EXT_texture_filter_anisotropic");if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,8);return t}
+const atlas=tex(AT),pageTex=PAGES.map(tex),coverTex=tex(COVER);
+const SM=2048,smT=gl.createTexture(),smF=gl.createFramebuffer();gl.bindTexture(gl.TEXTURE_2D,smT);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SM,SM);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,smT,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+const mv=[],mi=[];for(const[a,s]of[[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]]){const b=(a+1)%3,c=(a+2)%3,o=mv.length/6;for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const p=[0,0,0],n=[0,0,0];p[a]=s/2;p[b]=i/2;p[c]=j/2;n[a]=s;p[1]+=.5;mv.push(...p,...n)}mi.push(...[0,1,2,0,2,3].map(q=>q+o))}
+const vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mv),gl.STATIC_DRAW);
+function batch(max){const b={max,d:new Float32Array(max*20),k:0,vao:gl.createVertexArray(),i:gl.createBuffer()};gl.bindVertexArray(b.vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);for(const l of[0,1]){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,l*12)}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);if(!batch.ok){gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(mi),gl.STATIC_DRAW);batch.ok=1}
+ gl.bindBuffer(gl.ARRAY_BUFFER,b.i);gl.bufferData(gl.ARRAY_BUFFER,b.d.byteLength,gl.DYNAMIC_DRAW);let o=0;[3,3,3,3,4,4].forEach((n,j)=>{gl.enableVertexAttribArray(2+j);gl.vertexAttribPointer(2+j,n,gl.FLOAT,false,80,o);gl.vertexAttribDivisor(2+j,1);o+=n*4});gl.bindVertexArray(null);return b}
+const NO=[-1,0,-1,0];
+function put(b,o,X,Y,Z,col,uv=NO,a=1){if(b.k>=b.max)return;b.d.set([...o,...X,...Y,...Z,...uv,...col,a],b.k++*20)}
+const send=b=>{gl.bindBuffer(gl.ARRAY_BUFFER,b.i);gl.bufferSubData(gl.ARRAY_BUFFER,0,b.d,0,b.k*20)},draw=b=>{if(b.k){gl.bindVertexArray(b.vao);gl.drawElementsInstanced(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0,b.k)}};
+const CARD=batch(2600),DESK=batch(4),LEFT=batch(4),RIGHT=batch(4),FRONT=batch(24),BACK=batch(24);
+
+/* ---------- pop-up parts: `f` is how far a part has unfolded, 0 flat to 1 upright ---------- */
+const T0=.03,C3={paper:rgb("#eef2f7"),edge:rgb("#dfe6ee"),blue:rgb(BLUE),orange:rgb(ORANGE),red:rgb(RED),gold:rgb(GOLD),green:rgb(GREEN),grey:rgb("#aab5c1"),box:rgb("#c99a5f"),violet:rgb(VIOLET),roof:rgb("#31465f")};
+const up=(f,h)=>{const a=f*Math.PI/2;return[0,Math.sin(a)*h,-Math.cos(a)*h]};
+function card(x,y,z,w,h,f,col,uv,cut){if(f<.004)return;put(CARD,[x,y+.012,z],[w,0,0],up(f,h),[0,Math.cos(f*Math.PI/2)*T0,Math.sin(f*Math.PI/2)*T0],col,uv,cut?0:1)}
+function box(x,y,z,w,h,d,f,col,uv,top){if(f<.004||h<.002)return;const u=up(f,h),t=[0,Math.cos(f*Math.PI/2)*T0,Math.sin(f*Math.PI/2)*T0];y+=.012;
+ put(CARD,[x,y+.004,z+d/2],[w,0,0],u,t,col,uv);put(CARD,[x,y,z-d/2],[w,0,0],u,t,col);
+ const dk=col.map(v=>v*.86);for(const s of[-1,1])put(CARD,[x+s*(w/2-T0/2),y,z],[0,0,d],u,[T0,0,0],dk);
+ if(top!==null)put(CARD,[x+u[0],y+u[1],z+d/2+u[2]],[w,0,0],[0,0,-d],[0,T0,0],top||col.map(v=>Math.min(1,v*1.06)))}
+function gable(x,z,w,h,d,rh,f,col){if(f<.004)return;const u=up(f,h),ov=.18;put(CARD,[x,u[1]+.02,z+d/2+ov+u[2]],[w+.3,0,0],[0,rh*f,-d/2-ov],[0,T0,T0],col);put(CARD,[x,u[1]+.02,z-d/2-ov+u[2]],[w+.3,0,0],[0,rh*f,d/2+ov],[0,T0,-T0],col.map(v=>v*.8))}
+const ease=t=>t<=0?0:t>=1?1:1+2.2*Math.pow(t-1,3)+1.2*Math.pow(t-1,2),stag=(a,i,n)=>ease(Math.min(1,Math.max(0,a*1.7-.7*i/Math.max(1,n-1))));
+
+/* ---------- state ---------- */
+let at=0,from=0,turn=0,opening=true,open=0,week=35,shownWeek=35,playing=false,playT=0,chosen=[],pickNow=0,reveal=D.desk.map(()=>0),rule="age",seg=D.city.vendors.map(()=>[0,0]),look=-1,sel=0,time=0,last=0,dirty=true;
+const BK={yaw:0,pit:.72,r:29};let cam={yaw:-.5,pit:1.1,r:42,x:0,z:0},goal={...BK,x:0,z:0},sc=1,times=[],VP=null,eye=[0,0,0];
+const say=t=>$("#say").textContent=t;
+const VIEW=[{yaw:-.1,pit:.56,r:32,x:0,z:.5},{yaw:0,pit:.95,r:31,x:0,z:.2},{yaw:.26,pit:.6,r:32,x:0,z:.2},{yaw:-.2,pit:.52,r:34,x:.9,z:.6}];
+function setPage(i,quiet){if(i===at&&!quiet)return;if(turn>0)finishTurn();from=at;at=i;playing=false;if(!quiet){turn=calm?1:.0001;if(calm)finishTurn()}Object.assign(goal,VIEW[i]);document.querySelectorAll("nav button").forEach((b,k)=>b.setAttribute("aria-current",k===i));panel();$("#sheet").scrollTop=0}
+function finishTurn(){turn=0;opening=false;open=calm?1:Math.max(open,0)}
+
+/* ---------- the sheet ---------- */
+const names=["Ordered, no goods yet","Goods in, no invoice yet","Invoiced, not paid yet"];
+function panel(){if(at===1&&small()){goal.x=SPOT(sel)[0]*.72;goal.z=SPOT(sel)[1]*.8}const el=$("#sheet");let h="<h1>The Pop-Up Ledger</h1>";
+ if(at===0){const w=D.street[week];h+=`<h2>Follow the paper from order to payment</h2><p>These are <b>${num(D.totals.items)} real order items</b> from a paint company. Before money moves, three papers must agree: the order, the goods note and the invoice.</p>
+ <label for="wk" id="wkl"><b>${dayText(w.monday,1)}</b></label><input type="range" id="wk" min="0" max="${D.street.length-1}" value="${week}"><div class="row"><button class="btn go" data-a="play">${playing?"Pause":"Play the year"}</button></div>
+ <table id="wt">${rows(w)}</table><h3>Papers that do not agree</h3><table><tr><th>In the whole file</th><th>Items</th></tr>${Object.entries(D.found).map(([k,v])=>`<tr><td>${k[0].toUpperCase()+k.slice(1)}</td><td>${num(v[0])}</td></tr>`).join("")}</table><p>These need a person to look. An extra invoice may be a part-delivery, not a mistake.</p>`}
+ if(at===1){const n=chosen.filter(v=>v!=null).length;
+  if(n<D.desk.length){const d=D.desk[sel],done=chosen[sel]!=null;h+=`<h2>${done?result(d,chosen[sel]):"The goods are here. The invoice is not."}</h2>`;
+   h+=`<p>Delivery ${sel+1} of ${D.desk.length}, on ${dayText(D.date,1)}</p><table><tr><td>Vendor ${d.vendor}, ${d.area.toLowerCase()}</td><td>${num(d.value)}</td></tr><tr><td>Waiting for an invoice</td><td><b>${d.waited} days</b></td></tr><tr><td>This vendor's usual wait</td><td><b>${d.usual} days</b></td></tr><tr><td>Based on earlier deliveries</td><td>${num(d.earlier)}</td></tr></table>`;
+   h+=done?`<p>${after(d)}</p><div class="row"><button class="btn go" data-a="nextd">Next delivery</button></div>`:`<p>Will the invoice still be missing in 30 days? On the clock, blue is the usual wait and the red hand is today.</p><div class="row"><button class="btn go" data-c="1">Send a reminder</button><button class="btn" data-c="0">Leave it</button></div>`}
+  else{const s=k=>D.desk.filter((d,i)=>(k==="you"?chosen[i]:d[k])===d.stuck).length;h+=`<h2>You got ${s("you")} of ${D.desk.length} right</h2><table><tr><th>Who decided</th><th>Right</th></tr><tr><td>You</td><td>${s("you")}</td></tr><tr><td>Vendor's own clock</td><td>${s("clock_says")}</td></tr><tr><td>Older than 30 days</td><td>${s("age_says")}</td></tr></table><p>Eight deliveries prove little, and this draw was hard on the 30-day rule. They were picked at random, half of them stuck. The Results page covers <b>24 weeks</b>.</p><div class="row"><button class="btn go" data-a="city">See every vendor</button><button class="btn" data-a="again">Play again</button></div>`}}
+ if(at===2){const c=D.city,g=c.right[rule==="age"?0:1];h+=`<h2>${rule==="age"?"The 30-day rule nags the wrong vendors":"Same effort, better aim"}</h2><p>Each tower is a vendor. Its height is how many deliveries still had no invoice on ${dayText(c.date||D.date)}.</p><div class="row"><button class="btn" data-r="age" aria-pressed="${rule==="age"}">Older than 30 days</button><button class="btn" data-r="clock" aria-pressed="${rule==="clock"}">Vendor's own clock</button></div>
+  <div class="key"><span style="--k:${BLUE}">Reminder needed</span><span style="--k:${ORANGE}">Needless reminder</span><span style="--k:#dfe6ee">Left alone</span></div>
+  <p>Both lists send <b>${num(c.chased)}</b> reminders that Monday. With this one, <b>${num(g)}</b> were needed and <b>${num(c.chased-g)}</b> were not.</p>`;
+  if(look>=0){const v=c.vendors[look],q=v[rule];h+=`<h3>Vendor ${v.vendor}</h3><table><tr><td>Deliveries waiting</td><td>${v.waiting}</td></tr><tr><td>Reminders sent</td><td>${q[0]}</td></tr><tr><td>Of those, needed</td><td>${q[1]}</td></tr><tr><td>Usual wait</td><td>${v.usual==null?"Mostly never bills":Math.round(v.usual)+" days"}</td></tr></table>`}
+  h+=`<div class="row"><button class="btn" data-a="pv">Previous vendor</button><button class="btn" data-a="nv">Next vendor</button></div>`}
+ if(at===3){const r=R,o=D.result;h+=`<h2>${pct(r.fewer_false_alarms)} fewer needless reminders</h2><p>Tested on ${r.weeks} Mondays, July to December 2018. Both lists were the same length, about ${num(r.chased_a_week)} a week. The likely range is ${pct(r.range[0])} to ${pct(r.range[1])}.</p><div class="key"><span style="--k:#aab5c1">Older than 30 days</span><span style="--k:${BLUE}">Vendor's own clock</span></div>
+  <table><tr><th></th><th class="m">30 days</th><th>Own clock</th></tr>${[["Reminders that were needed","right"],["Stuck deliveries found","stuck_found"],["Stuck money found","money_found"]].map(([t,k])=>`<tr><td>${t}</td><td class="m">${pct(r[k].age)}</td><td><b>${pct(r[k].clock)}</b></td></tr>`).join("")}</table>
+  <h3>How it decides</h3><p>Of this vendor's earlier deliveries that had waited just as long, how many still had no invoice 30 days later? Only facts known that Monday are used.</p>
+  <h3>With other settings</h3><table><tr><th>Setting</th><th>Fewer</th></tr>${[["Overdue after 45 days","overdue_45"],["Overdue after 60 days","overdue_60"],["Look 14 days ahead","ahead_14"],["Look 45 days ahead","ahead_45"]].map(([t,k])=>`<tr><td>${t}</td><td>${pct(o[k].fewer_false_alarms)}</td></tr>`).join("")}</table>
+  <h3>Limits</h3><ul><li>At a 60-day cut-off it finds <b>less stuck money</b> than the simple rule: ${pct(o.overdue_60.money_found.clock)} against ${pct(o.overdue_60.money_found.age)}.</li><li>It has not been shown that a reminder speeds up an invoice. The file has no reminders in it.</li><li>The company scaled all amounts, so shares are real but totals are not.</li></ul>
+  <p>Data: van Dongen, <a href="https://doi.org/10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1">BPI Challenge 2019</a>, 4TU.ResearchData, CC BY 4.0. <a href="https://github.com/harshpaswanpro/pop-up-ledger">Code and method</a></p>`}
+ el.innerHTML=h;const s=$("#wk");if(s)s.oninput=()=>{playing=false;goWeek(+s.value);const b=$("[data-a=play]");if(b)b.textContent="Play the year"}}
+const rows=w=>`<tr><th>Waiting</th><th>Items</th></tr>`+names.map((n,i)=>`<tr><td>${n}</td><td>${num(w.waiting[i])}</td></tr>`).join("")+`<tr><td>Paid so far</td><td>${num(w.paid)}</td></tr>`;
+function goWeek(i){week=i;const w=D.street[i];if($("#wt")){$("#wt").innerHTML=rows(w);$("#wkl").innerHTML=`<b>${dayText(w.monday,1)}</b>`;$("#wk").value=i;$("#wk").setAttribute("aria-valuetext",dayText(w.monday,1))}}
+const result=(d,c)=>c===d.stuck?"Good call":c?"That reminder was not needed":"This one stayed stuck";
+const after=d=>d.stuck?(d.came_after==null?"No invoice had come by the end of the file.":`The invoice took another <b>${d.came_after} days</b>.`):d.came_after<1?"The invoice came <b>that same day</b>.":`The invoice came by itself <b>${d.came_after} ${d.came_after>1?"days":"day"} later</b>.`;
+function choose(c){if(chosen[sel]!=null)return;chosen[sel]=!!c;const d=D.desk[sel];say(result(d,!!c));panel();$("#sheet [data-a]")?.focus()}
+$("#sheet").onclick=e=>{const b=e.target.closest("button");if(!b)return;const{a,c,r}=b.dataset;
+ if(c!=null)return choose(c==="1");if(r){rule=r;say(r==="age"?"Showing the 30-day rule":"Showing the vendor's own clock");panel();$(`[data-r=${r}]`).focus();return}
+ if(a==="play"){playing=!playing;if(playing&&week===D.street.length-1)goWeek(0);b.textContent=playing?"Pause":"Play the year"}
+ if(a==="nextd"){const n=D.desk.findIndex((_,i)=>chosen[(sel+1+i)%D.desk.length]==null);sel=n<0?sel:(sel+1+n)%D.desk.length;panel();$("#sheet button")?.focus()}
+ if(a==="again"){chosen=[];sel=0;panel()}if(a==="city")setPage(2);
+ if(a==="nv"||a==="pv"){const n=D.city.vendors.length;look=(look+(a==="nv"?1:n-1)+(look<0&&a==="pv"?1:0))%n;panel();$(`[data-a=${a}]`).focus()}};
+document.querySelectorAll("nav button").forEach((b,i)=>b.onclick=()=>setPage(i));
+
+/* ---------- looking around ---------- */
+const ptr=new Map;let moved=0,pinch=0;const lim=(v,a,b)=>Math.min(b,Math.max(a,v));
+function orbit(dx,dy){goal.yaw=lim(goal.yaw-dx,-1.25,1.25);goal.pit=lim(goal.pit+dy,.16,1.45)}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1)moved=0;pinch=0};
+cv.onpointermove=e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)goal.r=lim(goal.r*pinch/d,9,46);pinch=d}else orbit(dx*.006,dy*.005)};
+cv.onpointerup=e=>{ptr.delete(e.pointerId);if(moved<7)tap(e.clientX,e.clientY)};cv.onpointercancel=e=>ptr.delete(e.pointerId);
+cv.addEventListener("wheel",e=>{e.preventDefault();goal.r=lim(goal.r*Math.exp(e.deltaY*.001),9,46)},{passive:false});
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if("1234".includes(e.key))setPage(+e.key-1);if(e.target===cv){const k={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];if(k){orbit(...k);e.preventDefault()}if(e.key==="+"||e.key==="=")goal.r=lim(goal.r*.9,9,46);if(e.key==="-")goal.r=lim(goal.r*1.1,9,46)}});
+function proj(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return w<=0?null:[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*innerWidth,(.5-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5)*innerHeight]}
+function tap(x,y){let b=-1,m=60;const t=at===1?D.desk.map((_,i)=>[SPOT(i)[0],1.6,SPOT(i)[1]]):at===2?D.city.vendors.map((v,i)=>[CX(i),TH(v)*.7,CZ(i)]):[];t.forEach((p,i)=>{const q=proj(p);if(q){const d=Math.hypot(q[0]-x,q[1]-y);if(d<m){m=d;b=i}}});if(b<0)return;if(at===1&&chosen.filter(v=>v!=null).length<D.desk.length)sel=b;if(at===2)look=b;panel()}
+
+/* ---------- the four scenes ---------- */
+const TH=v=>.25+v.waiting/D.city.vendors[0].waiting*5.2,CX=i=>-8.8+(i%9)*2.2,CZ=i=>-4.6+Math.floor(i/9)*3.05;
+const HX=[-8,-2.75,2.75,8],HOUSE=[["order","blue"],["goods","gold"],["bill","red"],["bank","green"]];
+const wk=v=>{const a=Math.floor(shownWeek),b=Math.min(D.street.length-1,a+1),f=shownWeek-a;return v(D.street[a])*(1-f)+v(D.street[b])*f};
+function sceneStreet(a){HOUSE.forEach(([k,c],i)=>{const f=stag(a,i,5);box(HX[i],0,-2.6,4.1,3.1,2.5,f,C3[c],P[k],null);gable(HX[i],-2.6,4.1,3.1,2.5,1.05,f,C3.roof)});
+ [[-10.2,-3.8,1.1],[-5.4,-4.6,1.3],[0,-4.8,1.15],[5.4,-4.6,1.35],[10.2,-3.6,1.05],[-10.3,4.6,.8],[10.3,4.8,.85]].forEach(([x,z,s],i)=>card(x,0,z,1.7*s,2.4*s,stag(a,i,7),C3.paper,P.tree,1));
+ [[-6.3,-6.4,3.4,4.6],[1.4,-6.7,3,5],[7.3,-6.3,3.6,4.4]].forEach(([x,z,w,y],i)=>{const f=stag(a,i+2,5),d=calm?0:Math.sin(time*.4+i*2)*.35;card(x,0,z,.05,y,f,C3.edge);card(x+d,up(f,y)[1]-.2,z+up(f,y)[2]+.04,w,w*.5,f,C3.paper,P.cloud,1)});
+ [-5.4,0,5.4].forEach((x,i)=>{const n=wk(w=>w.waiting[i])/600*Math.min(1,a*1.3);for(let k=0;k<n;k++){const h=((k*37)%11-5)*.012,y=k*.062;put(CARD,[x+h,y+.02,2.55+((k*53)%9-4)*.012],[2.1,0,0],[0,0,-1.5],[0,.05,0],k%2?C3.paper:C3.edge,k+1>=n?P.slip:NO)}});
+ if(a>.9&&!calm)for(let s=0;s<3;s++){const m=wk(w=>w.moved[s+1])/6000,n=Math.round(m*16);for(let k=0;k<n;k++){const t=(time*.22+k/n+s*.13)%1,x0=HX[s]+.4,x1=HX[s+1]-.4,x=x0+(x1-x0)*t,y=1.2+Math.sin(t*Math.PI)*(2.1+((k*29)%7)*.16),z=-.7+((k*17)%5)*.2,r=Math.sin(time*3+k)*.5,q=Math.cos(t*Math.PI)*.8;put(CARD,[x,y,z],[.62*Math.cos(q),.62*Math.sin(q),0],[-.2*Math.sin(q),.42*Math.cos(r)*Math.cos(q),.42*Math.sin(r)],[0,0,.012],C3.paper,P.slip)}}}
+function sceneDesk(a){D.desk.forEach((d,i)=>{const[x,z]=SPOT(i),f=stag(a,i,8),on=i===sel&&chosen.filter(v=>v!=null).length<8,g=reveal[i];box(x,0,z+.2,2.3,1.25,1.5,f,C3.box,P.box,g>.4?null:undefined);
+ const y=on&&!calm?.12+Math.sin(time*3)*.08:0;card(x,1.2*f+y*f,z-.35+up(f,1.2)[2],2.5,2.5,f,C3.paper,clocks[i],1);
+ if(g>0)card(x,1.1,z+.55,2.3,1.1*Math.min(1,g*1.2),Math.min(1,g),C3.paper,d.stuck?P.no:P.yes);
+ if(on)put(CARD,[x,.03,z+1.2],[2.9,0,0],[0,0,-2.4],[0,.012,0],C3.gold);})}
+function sceneCity(a){D.city.vendors.forEach((v,i)=>{const f=stag(a,(i%9)+Math.floor(i/9)*2,15),x=CX(i),z=CZ(i),H=TH(v),k=H/v.waiting,[good,all]=seg[i],w=1.25,on=i===look;let y=0;
+ const parts=[[good*k,C3.blue],[(all-good)*k,C3.orange],[(v.waiting-all)*k,C3.paper]];if(f<.999){box(x,0,z,w,H,w,f,C3.paper,P.windows);return}
+ parts.forEach(([h,c],j)=>{if(h<.01)return;const s=1-j*.0;box(x,y,z,w*s,h,w*s,1,c,j===2&&h>.5?[P.windows[0],P.windows[1],P.windows[2],P.windows[1]+(P.windows[3]-P.windows[1])*Math.min(1,h/2.6)]:NO);y+=h});
+ if(on)put(CARD,[x,.02,z+1],[2,0,0],[0,0,-2],[0,.012,0],C3.gold)})}
+const mxW=Math.max(...R.by_week.map(w=>w.false_age));
+function sceneResult(a){R.by_week.forEach((w,i)=>{const f=stag(a,i,24),x=WX(i);box(x-.16,0,-.6,.34,w.false_age/mxW*5.6,1,f,C3.grey);box(x+.2,0,.75,.34,w.false_clock/mxW*5.6,1,f,C3.blue)});
+ [[-10.2,-4.6,1.1],[10.1,-4.7,1.2]].forEach(([x,z,s])=>card(x,0,z,1.7*s,2.4*s,ease(a),C3.paper,P.tree,1))}
+const SCENE=[sceneStreet,sceneDesk,sceneCity,sceneResult];
+
+/* ---------- camera and frame ---------- */
+function mul(a,b){const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];return o}
+function view(e,t){let z=e.map((v,i)=>v-t[i]),l=Math.hypot(...z);z=z.map(v=>v/l);let x=[z[2],0,-z[0]];l=Math.hypot(...x);x=x.map(v=>v/l);const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]],d=q=>-(q[0]*e[0]+q[1]*e[1]+q[2]*e[2]);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,d(x),d(y),d(z),1])}
+const persp=(f,a,n,r)=>{const t=1/Math.tan(f/2);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(r+n)/(n-r),-1,0,0,2*r*n/(n-r),0])};
+const LV=mul(new Float32Array([1/15,0,0,0,0,1/13,0,0,0,0,-1/30,0,0,0,-1,1]),view([-13.5,21,18.6],[0,0,0]));
+function pages(){for(const b of[DESK,LEFT,RIGHT,FRONT,BACK])b.k=0;const flat=[0,0,-2*PD],thin=[0,.02,0];put(DESK,[0,-1.02,60],[200,0,0],[0,0,-120],[0,.02,0],[1,1,1]);
+ const c=rgb("#1b3f7a"),half=turn>0&&opening?1:0;put(CARD,[half?PW/2:0,-.95,PD+.25],[half?PW+.5:2*PW+.8,0,0],[0,0,-2*PD-.5],[0,.12,0],c);for(let k=0;k<7;k++)put(CARD,[half?PW/2:0,-.85+k*.115,PD-.02*k],[(half?PW:2*PW)-.05*k,0,0],[0,0,-2*PD+.04*k],[0,.1,0],k%2?C3.paper:C3.edge);
+ const fw=opening||at>from,t=turn;const L=t>0?(fw?from:at):at,Rr=t>0?(fw?at:from):at;
+ if(!(opening&&t>0)&&!(opening&&t===0&&false))put(LEFT,[-PW/2,-.02,PD],[PW,0,0],flat,thin,C3.paper,[0,1,.5,0]);put(RIGHT,[PW/2,-.02,PD],[PW,0,0],flat,thin,C3.paper,[.5,1,1,0]);
+ const out={L,R:Rr,f:null,b:null};
+ if(t>0){const p=lim((t-.18)/.64,0,1),q=p*p*(3-2*p),th=(fw?q:1-q)*Math.PI,n=12,ds=PW/n,bend=Math.sin(q*Math.PI)*(fw?-.9:.9);let x=0,y=.02;for(let i=0;i<n;i++){const an=th+bend*(i/n-.45)*1.3,dx=Math.cos(an)*ds,dy=Math.sin(an)*ds,nx=-Math.sin(an),ny=Math.cos(an),mx=x+dx/2,my=Math.max(.02,y+dy/2);
+   put(FRONT,[mx+nx*.012,my+ny*.012,PD],[dx*1.01,dy*1.01,0],flat,[nx*.012,ny*.012,0],C3.paper,[.5+i/n*.5,1,.5+(i+1)/n*.5,0]);put(BACK,[mx-nx*.012,my-ny*.012,PD],[dx*1.01,dy*1.01,0],flat,[nx*.012,ny*.012,0],C3.paper,[.5-i/n*.5,1,.5-(i+1)/n*.5,0]);x+=dx;y+=dy}
+  out.f=opening?coverTex:pageTex[fw?from:at];out.b=pageTex[fw?at:from]}
+ return out}
+function tags(){const out=[],w=D.street[week];if(turn===0&&open>.85){if(at===0)[-5.4,0,5.4].forEach((x,i)=>out.push([num(wk(q=>q.waiting[i])),[x,wk(q=>q.waiting[i])/600*.062+.65,1.8]]));
+  if(at===2&&look>=0){const v=D.city.vendors[look];out.push(["Vendor "+v.vendor,[CX(look),TH(v)+.7,CZ(look)]])}
+  if(at===3){const m=R.by_week.length-1;out.push([num(R.by_week[m].false_age),[WX(m)-.16,R.by_week[m].false_age/mxW*5.6+.6,-.6]],[num(R.by_week[0].false_age),[WX(0)-.16,R.by_week[0].false_age/mxW*5.6+.6,-.6]],[num(R.by_week[m].false_clock),[WX(m)+.9,R.by_week[m].false_clock/mxW*5.6*.6,1.4]])}}
+ const el=$("#tags");while(el.children.length<out.length){const d=document.createElement("div");d.className="tag";el.append(d)}[...el.children].forEach((d,i)=>{const t=out[i],q=t&&proj(t[1]);if(!q){d.style.display="none";return}d.style.display="";if(d.textContent!==t[0])d.textContent=t[0];d.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`})}
+function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(.05,(now-last)/1000||.016));last=now;time+=dt;
+ times.push(now);if(times.length>60){const ms=(now-times[0])/60;times=[];window.ms=ms;if(ms>24&&sc>.55&&!document.hidden)sc*=.85}
+ const near=(a,b,k)=>calm?b:a+(b-a)*Math.min(1,dt*k);
+ if(turn>0){turn+=dt/(opening?2.4:1.5);open=Math.max(0,open-dt*3.4);if(turn>=1){finishTurn();open=0}}else open=calm?1:Math.min(1,open+dt/1.25);
+ if(playing&&at===0){playT+=dt;if(playT>.22){playT=0;if(week<D.street.length-1)goWeek(week+1);else{playing=false;panel()}}}
+ shownWeek=near(shownWeek,week,7);D.desk.forEach((_,i)=>reveal[i]=chosen[i]!=null?near(reveal[i],1,5):near(reveal[i],0,8));
+ D.city.vendors.forEach((v,i)=>{seg[i][0]=near(seg[i][0],v[rule][1],5);seg[i][1]=near(seg[i][1],v[rule][0],5)});
+ for(const k in cam)cam[k]=near(cam[k],goal[k],3.4);
+ const dpr=Math.min(devicePixelRatio||1,2)*sc,w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ CARD.k=0;const pg=pages(),shown=turn>0?from:at;if(!(opening&&turn>0)){if(turn>0&&open<=0);else SCENE[shown](turn>0?open:open)}
+ [CARD,DESK,LEFT,RIGHT,FRONT,BACK].forEach(send);
+ /* shadows */
+ gl.enable(gl.DEPTH_TEST);gl.useProgram(G2.p);gl.uniformMatrix4fv(U2.V,false,LV);gl.uniform1i(U2.tx,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlas);gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);[CARD,LEFT,RIGHT,FRONT].forEach(draw);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ /* picture */
+ const asp=w/h,sm=small(),r=cam.r*(sm?Math.max(1,(at===1?.5:.92)/asp):Math.max(1,1.55/asp)),cy=Math.cos(cam.yaw),syw=Math.sin(cam.yaw),t=[cam.x,.8,cam.z];eye=[t[0]+syw*Math.cos(cam.pit)*r,t[1]+Math.sin(cam.pit)*r,t[2]+cy*Math.cos(cam.pit)*r];
+ const pr=persp(.68,asp,.5,160);pr[8]=sm?0:.185;pr[9]=sm?-.46:.04;VP=mul(pr,view(eye,t));
+ gl.viewport(0,0,w,h);gl.clearColor(.03,.09,.07,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(G1.p);gl.uniformMatrix4fv(U.V,false,VP);gl.uniformMatrix4fv(U.S,false,LV);gl.uniform3f(U.eye,...eye);gl.uniform1i(U.tx,0);gl.uniform1i(U.sh,1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,smT);gl.activeTexture(gl.TEXTURE0);
+ const go=(b,tx,p)=>{gl.bindTexture(gl.TEXTURE_2D,tx);gl.uniform1f(U.page,p);draw(b)};go(CARD,atlas,0);go(DESK,atlas,2);go(LEFT,pageTex[pg.L],1);go(RIGHT,pageTex[pg.R],1);if(pg.f){go(FRONT,pg.f,1);go(BACK,pg.b,1)}
+ gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);tags()}
+setPage(0,true);if(calm){opening=false;open=1;Object.assign(cam,goal)}else{turn=.0001}
+requestAnimationFrame(frame);
+window.demo={setPage,choose,panel,goWeek,goal,cam,set:(k,v)=>{if(k==="rule")rule=v;if(k==="look")look=v;if(k==="sel")sel=v;panel()},state:()=>({at,turn,open,sc,ms:window.ms,cards:CARD.k,atlas:sy+rowH}),frame};
+</script>
+</body>
+</html>
