@@ -1,0 +1,292 @@
+{
+ "main": {
+  "look_ahead_days": 30,
+  "overdue_days": 30,
+  "weeks": 24,
+  "open_a_week": 13353,
+  "chased_a_week": 4630,
+  "right": {
+   "age": 0.4171,
+   "clock": 0.5509
+  },
+  "stuck_found": {
+   "age": 0.4761,
+   "clock": 0.6289
+  },
+  "money_found": {
+   "age": 0.3973,
+   "clock": 0.4839
+  },
+  "fewer_false_alarms": 0.2296,
+  "range": [
+   0.1851,
+   0.2748
+  ],
+  "by_week": [
+   {
+    "monday": "2018-07-02",
+    "chased": 4491,
+    "false_age": 3045,
+    "false_clock": 1948
+   },
+   {
+    "monday": "2018-07-09",
+    "chased": 5222,
+    "false_age": 3668,
+    "false_clock": 2668
+   },
+   {
+    "monday": "2018-07-16",
+    "chased": 5980,
+    "false_age": 4003,
+    "false_clock": 2717
+   },
+   {
+    "monday": "2018-07-23",
+    "chased": 5385,
+    "false_age": 3615,
+    "false_clock": 2418
+   },
+   {
+    "monday": "2018-07-30",
+    "chased": 5147,
+    "false_age": 3340,
+    "false_clock": 2466
+   },
+   {
+    "monday": "2018-08-06",
+    "chased": 5692,
+    "false_age": 3530,
+    "false_clock": 3225
+   },
+   {
+    "monday": "2018-08-13",
+    "chased": 6076,
+    "false_age": 4407,
+    "false_clock": 3922
+   },
+   {
+    "monday": "2018-08-20",
+    "chased": 6080,
+    "false_age": 4207,
+    "false_clock": 3398
+   },
+   {
+    "monday": "2018-08-27",
+    "chased": 5446,
+    "false_age": 3591,
+    "false_clock": 2838
+   },
+   {
+    "monday": "2018-09-03",
+    "chased": 5689,
+    "false_age": 3777,
+    "false_clock": 3188
+   },
+   {
+    "monday": "2018-09-10",
+    "chased": 4583,
+    "false_age": 2696,
+    "false_clock": 2424
+   },
+   {
+    "monday": "2018-09-17",
+    "chased": 3861,
+    "false_age": 2131,
+    "false_clock": 2174
+   },
+   {
+    "monday": "2018-09-24",
+    "chased": 3389,
+    "false_age": 1574,
+    "false_clock": 1633
+   },
+   {
+    "monday": "2018-10-01",
+    "chased": 3359,
+    "false_age": 1620,
+    "false_clock": 1429
+   },
+   {
+    "monday": "2018-10-08",
+    "chased": 3260,
+    "false_age": 1285,
+    "false_clock": 1009
+   },
+   {
+    "monday": "2018-10-15",
+    "chased": 3047,
+    "false_age": 1138,
+    "false_clock": 782
+   },
+   {
+    "monday": "2018-10-22",
+    "chased": 2966,
+    "false_age": 1102,
+    "false_clock": 821
+   },
+   {
+    "monday": "2018-10-29",
+    "chased": 3157,
+    "false_age": 1023,
+    "false_clock": 734
+   },
+   {
+    "monday": "2018-11-05",
+    "chased": 3956,
+    "false_age": 2041,
+    "false_clock": 1159
+   },
+   {
+    "monday": "2018-11-12",
+    "chased": 4892,
+    "false_age": 2955,
+    "false_clock": 2119
+   },
+   {
+    "monday": "2018-11-19",
+    "chased": 4775,
+    "false_age": 2483,
+    "false_clock": 1674
+   },
+   {
+    "monday": "2018-11-26",
+    "chased": 4634,
+    "false_age": 2371,
+    "false_clock": 1475
+   },
+   {
+    "monday": "2018-12-03",
+    "chased": 4648,
+    "false_age": 2261,
+    "false_clock": 1614
+   },
+   {
+    "monday": "2018-12-10",
+    "chased": 5385,
+    "false_age": 2912,
+    "false_clock": 2067
+   }
+  ]
+ },
+ "overdue_45": {
+  "look_ahead_days": 30,
+  "overdue_days": 45,
+  "weeks": 24,
+  "open_a_week": 13353,
+  "chased_a_week": 2846,
+  "right": {
+   "age": 0.5092,
+   "clock": 0.6386
+  },
+  "stuck_found": {
+   "age": 0.3572,
+   "clock": 0.448
+  },
+  "money_found": {
+   "age": 0.2741,
+   "clock": 0.2747
+  },
+  "fewer_false_alarms": 0.2636,
+  "range": [
+   0.216,
+   0.3133
+  ]
+ },
+ "overdue_60": {
+  "look_ahead_days": 30,
+  "overdue_days": 60,
+  "weeks": 24,
+  "open_a_week": 13353,
+  "chased_a_week": 1934,
+  "right": {
+   "age": 0.5695,
+   "clock": 0.6914
+  },
+  "stuck_found": {
+   "age": 0.2716,
+   "clock": 0.3298
+  },
+  "money_found": {
+   "age": 0.2002,
+   "clock": 0.1534
+  },
+  "fewer_false_alarms": 0.2833,
+  "range": [
+   0.2095,
+   0.3615
+  ]
+ },
+ "ahead_14": {
+  "look_ahead_days": 14,
+  "overdue_days": 30,
+  "weeks": 24,
+  "open_a_week": 13353,
+  "chased_a_week": 4630,
+  "right": {
+   "age": 0.624,
+   "clock": 0.7914
+  },
+  "stuck_found": {
+   "age": 0.3731,
+   "clock": 0.4732
+  },
+  "money_found": {
+   "age": 0.2848,
+   "clock": 0.3328
+  },
+  "fewer_false_alarms": 0.4451,
+  "range": [
+   0.3799,
+   0.5037
+  ]
+ },
+ "ahead_45": {
+  "look_ahead_days": 45,
+  "overdue_days": 30,
+  "weeks": 22,
+  "open_a_week": 13250,
+  "chased_a_week": 4595,
+  "right": {
+   "age": 0.312,
+   "clock": 0.3802
+  },
+  "stuck_found": {
+   "age": 0.5597,
+   "clock": 0.6821
+  },
+  "money_found": {
+   "age": 0.4869,
+   "clock": 0.5698
+  },
+  "fewer_false_alarms": 0.0992,
+  "range": [
+   0.0751,
+   0.1253
+  ]
+ },
+ "with_silent": {
+  "look_ahead_days": 30,
+  "overdue_days": 30,
+  "weeks": 24,
+  "open_a_week": 13669,
+  "chased_a_week": 4905,
+  "right": {
+   "age": 0.4337,
+   "clock": 0.5655
+  },
+  "stuck_found": {
+   "age": 0.4955,
+   "clock": 0.6461
+  },
+  "money_found": {
+   "age": 0.4028,
+   "clock": 0.4885
+  },
+  "fewer_false_alarms": 0.2327,
+  "range": [
+   0.1897,
+   0.2755
+  ]
+ }
+}
