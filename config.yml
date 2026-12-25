@@ -1,0 +1,13 @@
+# Settings for the ledger. Change them here, not in the code.
+data: data/items.csv.gz
+overdue_days: 30        # the ordinary rule: chase anything older than this
+look_ahead_days: 30     # a delivery is "stuck" if it still has no invoice this much later
+blend: 10               # how many all-vendor deliveries are mixed into each vendor's own record
+silent_vendor:          # vendors that almost never bill through this system are listed apart
+  min_deliveries: 8
+  max_invoiced_share: 0.2
+  judged_after_days: 45
+test_first_monday: 2018-07-02
+test_weeks: 24
+page_date: 2018-09-03   # the Monday shown on the page
+seed: 7
