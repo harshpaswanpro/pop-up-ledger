@@ -1,5 +1,7 @@
 # The Pop-Up Ledger
 
+> **Which vendors need a reminder?** Using each vendor's own record sends 23% fewer needless reminders.
+
 **Send 23% fewer needless invoice reminders, without sending fewer reminders.** This tool matches purchase orders, goods receipts and invoices, then uses each vendor's own billing record to pick which late invoices need a push.
 
 **[Open the pop-up book](https://harshpaswanpro.github.io/pop-up-ledger/)**
@@ -85,3 +87,5 @@ Boudewijn van Dongen, *BPI Challenge 2019*, 4TU.ResearchData, [doi:10.4121/uuid:
 | `docs/index.html` | the 3D page, one file, no libraries |
 
 Built with AI assistance. Code is under the MIT licence.
+
+**[See all my projects](https://harshpaswanpro.github.io/)** in one room.
